@@ -3,6 +3,10 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.6.2 - 2026-12-01
+
+- Impostor `openpak-v1.10.13`: `REWARDS_SESSION_MIN` parses Go-style durations (`3m`, `90s`) and supports `REWARDS_EVENTS_KEY_FILE` (`openpak/prds#70`).
+
 ## v0.6.1 - 2026-11-04
 
 - The erase endpoint forwards to Impostor (`openpak-v1.10.12`, which erases its rewards state, PUID map and outbox) on loopback, `IMPOSTOR_ERASE_URL` default `http://127.0.0.1:22601`, and answers with its row count; Impostor down = 502 so the step is retried. Impostor listens on loopback only, so this is the container's one door.
