@@ -1,5 +1,8 @@
 # Among Us DTLS trust patch
 
+> **Distribution.** [Switch Patcher](https://github.com/openpak/switch-patcher) owns the console files.
+> This service does not ship IPS files or require them at runtime.
+
 > **Release build: pins the console client to OpenPak's own fixed DTLS certificate, and only
 > that certificate.** This is strictly narrower than trusting Innersloth's certificate, not
 > wider: the rejection branch stays and the comparison stays an exact DER match. It is the
