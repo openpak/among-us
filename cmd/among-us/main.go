@@ -102,6 +102,8 @@ func newProxy(impostor *url.URL) *httputil.ReverseProxy {
 }
 
 func main() {
+	listeners := newHTTPGroup()
+	defer listeners.stop()
 	addr := env("AMONG_US_HTTP_ADDR", ":22600")
 	target := env("AMONG_US_IMPOSTOR_URL", "http://127.0.0.1:22601")
 
@@ -112,8 +114,6 @@ func main() {
 	mux := front(newProxy(impostor), routerFromEnv())
 
 	log.Printf("among-us front on %s, proxying to %s", addr, impostor)
-	// ponytail: bare http.Server, no timeouts, no graceful shutdown. This
-	// sits behind Traefik on a private port and is restarted by the container
-	// runtime. Add a configured http.Server if it ever faces anything else.
-	log.Fatal((&http.Server{Addr: addr, Handler: httplog.Middleware(mux), ErrorLog: redact.ErrorLog()}).ListenAndServe())
+	listeners.listen(&http.Server{Addr: addr, Handler: httplog.Middleware(mux), ErrorLog: redact.ErrorLog()})
+	listeners.wait()
 }

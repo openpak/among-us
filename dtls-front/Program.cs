@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 // DTLS front for Impostor (OpenPak among-us).
 //
 // The console client reaches the game server with Hazel DTLS on Impostor's port + 3. Impostor
@@ -222,7 +223,8 @@ namespace OpenPak.AmongUs.DtlsFront
             Console.WriteLine($"[dtls] listening on {listen}, relaying to {upstream}");
 
             var done = new ManualResetEventSlim();
-            AppDomain.CurrentDomain.ProcessExit += (_, _) => done.Set();
+            using var term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx => { ctx.Cancel = true; done.Set(); });
+            using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, ctx => { ctx.Cancel = true; done.Set(); });
             done.Wait();
             listener.Dispose();
             return 0;

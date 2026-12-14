@@ -3,6 +3,10 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.6.6 — 2026-12-14
+
+- Handle termination during service restarts. Run the supplied entrypoint as PID 1 so it can signal all three processes and wait for them. An unexpected child exit still fails the container.
+
 ## v0.6.2 - 2026-12-01
 
 - Impostor `openpak-v1.10.13`: `REWARDS_SESSION_MIN` parses Go-style durations (`3m`, `90s`) and supports `REWARDS_EVENTS_KEY_FILE` (`openpak/prds#70`).

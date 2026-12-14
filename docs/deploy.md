@@ -52,3 +52,9 @@ The Go front sees no room membership and sends nothing. Unset: reporter idle.
 (unset: 503). The front keeps no per-account data (room code -> node table, no player ids; the routing account cache
 is never filled), so it answers `{"service":"among-us","rows":0}` and logs `account erased`. Impostor, which runs in the
 same image, has its own erase (see the impostor repo).
+
+## Process termination
+
+Send `SIGTERM` or `SIGINT` and allow at least ten seconds before forcing a stop.
+Run the supplied entrypoint as PID 1 so it can signal all three processes and wait for them. An unexpected child exit still fails the container.
+Check the service logs before retrying interrupted writes.
