@@ -8,14 +8,14 @@
 ARG IMPOSTOR_REF=openpak-v1.10.14
 ARG HAZEL_REF=c6a228cc8dddb91cedecd790ddab338d56abec6c
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS front
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS front
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.su[m] ./
 COPY . .
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/among-us ./cmd/among-us
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0 AS impostor
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5 AS impostor
 ARG TARGETARCH IMPOSTOR_REF
 RUN apt-get update -qq && apt-get install -y -qq git >/dev/null
 WORKDIR /source
@@ -25,7 +25,7 @@ RUN --mount=type=secret,id=netrc,target=/root/.netrc \
 RUN case "$TARGETARCH" in amd64) P=linux-x64;; arm64) P=linux-arm64;; *) echo "unsupported $TARGETARCH"; exit 1;; esac \
  && dotnet publish -c release -o /app -r "$P" -p:VersionSuffix=openpak ./src/Impostor.Server/Impostor.Server.csproj
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0 AS dtls
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0@sha256:1b955f179b02df4f0eb5fadedaa898cbe44d620a64aab52eec72c8e91d1355b5 AS dtls
 ARG HAZEL_REF
 RUN apt-get update -qq && apt-get install -y -qq git >/dev/null
 WORKDIR /src
@@ -34,7 +34,7 @@ RUN git init -q hazel && git -C hazel fetch -q --depth 1 https://github.com/will
 COPY dtls-front/ ./dtls-front/
 RUN dotnet publish -c Release -o /out/dtls-front -p:HazelSrc=/src/hazel ./dtls-front/dtls-front.csproj
 
-FROM --platform=$TARGETPLATFORM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM --platform=$TARGETPLATFORM mcr.microsoft.com/dotnet/aspnet:8.0@sha256:dccacae9e0e103b5d3ba5fbe442dd8d3316b990cd8f2ec9be0a0ec9db0c0e520
 WORKDIR /app
 COPY --from=impostor /app ./
 COPY --from=front /out/among-us /usr/local/bin/among-us
@@ -48,4 +48,5 @@ ENV ASPNETCORE_URLS= \
 # 22600/tcp: the front (behind Traefik). 22603/udp: plain game traffic. 22606/udp: DTLS game
 # traffic from consoles (Impostor's port + 3). Publish both UDP ports. Set IMPOSTOR_Server__PublicIp.
 EXPOSE 22600/tcp 22603/udp 22606/udp
+USER $APP_UID
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

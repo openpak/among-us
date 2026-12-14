@@ -44,3 +44,7 @@ Live compatibility status: [openpak.org/titles#t-19](https://openpak.org/titles#
 ## Licence
 
 AGPL-3.0-only. See [LICENSE](LICENSE).
+
+## Container user
+
+The front and both companion processes run as the unprivileged application user supplied by the .NET runtime image. Mount configuration read-only and grant that user access to any writable data directories.
