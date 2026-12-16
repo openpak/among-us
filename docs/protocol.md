@@ -21,7 +21,7 @@ client sends its platform record: a tag (Impostor's `Platforms`), a display name
 
 | Platform | Platform tag | Connect credential (`external_auth_type`) | Redirect on OpenPak | Status |
 | --- | --- | --- | --- | --- |
-| Switch | `Switch` (8) | `nintendo_nsa_id_token`, measured; OpenPak mints the NSA id_token (nx-baas) and eosd verifies it | DNS + CA via the signed ceiling: `.among.us`, `.epicgames.dev`, `.innersloth.com` (all in it) | Harbor 2026-10-24: sign-in, account backend and matchmaker work; the game connection stops at DTLS (below) |
+| Switch | `Switch` (8) | `nintendo_nsa_id_token`, measured; OpenPak mints the NSA id_token (nx-baas) and eosd verifies it | DNS + CA via the signed ceiling: `.among.us`, `.epicgames.dev`, `.innersloth.com` (all in it) | Harbor 2026-12-16 confirmed sign-in and private hosting with the matching OpenPak overlay. |
 | PlayStation 4/5 | `Playstation` (10), PSN account id | `psn_id_token` (EOS SDK naming; not measured) | none: OpenPak has no PS4/PS5 network (PS3 only) | Blocked on a PS4/PS5 redirect; needs an OpenPak PSN identity that mints the id_token, then one eosd case |
 | Xbox One/Series | `Xbox` (9), XUID | `xbl_xsts_token` (EOS SDK naming; not measured) | none: OpenPak's Xbox work covers the original Xbox and the 360 | Blocked on an Xbox One/Series redirect; needs an XSTS issuer, then one eosd case |
 | PC (Steam, Epic, Microsoft Store, itch.io) | `StandaloneSteamPC` (2), `StandaloneEpicPC` (1), `StandaloneWin10` (4), `StandaloneItch` (5); `StandaloneMac` (3) | Steam ticket, Epic id token, Xbox (Microsoft Store) or device id | not redirected. A PC client given an Impostor region file still signs in to Innersloth's real EOS and backend, and could reach this matchmaker only if it were published under an OpenPak hostname (it is not today) | Out of scope to redirect; same protocol, so useful as a test client |
@@ -69,11 +69,25 @@ $AMONG_US_ROOM_REPORT_KEY` and body `{"node":"<id>","code":<int>,"game":{<its ow
 /api/games/{code} Game>},"closed":false}`. Reports live in memory for 6 h (re-report to keep a
 room). The endpoint exists only when `AMONG_US_ROOM_REPORT_KEY` is set.
 
-## Game connection: DTLS with a pinned certificate
+## Switch game connection
 
-After the matchmaker names the server, every online path of the console client opens a Hazel
-DTLS 1.2 session (game port + 3, or an auth handshake on port + 2), and it accepts only one
-compiled-in, self-signed server certificate. No server without that certificate's private key
-completes the handshake, and DNS, the console CA store or the signed ceiling cannot change it.
-Going further needs a console-side change to the client's certificate check plus a DTLS front
-for Impostor (`dtls-front`, `tools/dtls-trust`). The same client code ships on the other consoles.
+Harbor with Among Us 2026.18.0 (build 7239) and the matching OpenPak
+Switch Patcher overlay reached a private Classic room on The Skeld on
+2026-12-16. The region settings had `UseDtls=false`. The client first
+sent datagrams to UDP 22605 for about five seconds. No service answered
+there. Gameplay then used plain Hazel directly on Impostor UDP 22603.
+The separate DTLS front listens on UDP 22606. A successful relay self-test
+does not establish which transport the client used.
+
+Account sign-in survived a restart. Impostor accepted HostGame, JoinGame
+and SetActivePodType. This JoinGame was the host entering its own room.
+Movement and settings worked. Room lookup returned 200 while the room
+was active and 404 after the host left. Find Game returned 200 with an
+empty list. A second account joining by code, a complete match and a
+qualifying Rewards session remain unverified.
+
+Repeated hosting is intermittent. Two consecutive rooms worked in the
+same process. On two other attempts after leaving a room, the matchmaker
+returned HTTP 200 but the screen stayed black before a new HostGame
+arrived. Restarting the game restored hosting. Check the game server's
+HostGame and JoinGame records before treating HTTP success as a room.
