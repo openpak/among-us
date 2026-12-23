@@ -26,12 +26,13 @@ import (
 	"openpak/among-us/redact"
 )
 
-// impostorRoutes are the matchmaker paths Impostor serves, from its HTTP
-// controllers: HelloController "/", TokenController "/api/user",
-// GamesController "/api/games" plus "/api/games/{gameId}" and
-// "/api/games/filtered". Anything outside this set is something the console
-// wants and the PC client does not, which is the interesting case.
-var impostorRoutes = []string{"/", "/api/user", "/api/games"}
+// impostorRoutes are the matchmaker paths known to be requested by the Switch
+// client: HelloController "/", TokenController "/api/user", GamesController
+// "/api/games" (plus "/api/games/{gameId}" and "/api/games/filtered"),
+// FiltersController "/api/filters", and "/api/filtertags" (answered with [] by
+// the front when Impostor returns 404). Anything outside this set is logged as
+// "NEW" for protocol discovery.
+var impostorRoutes = []string{"/", "/api/user", "/api/games", "/api/filters", "/api/filtertags"}
 
 // classify reports whether a request path is one Impostor already handles.
 // A "NEW" answer is a finding, not an error: it means the console asked for
@@ -92,6 +93,7 @@ func front(proxy http.Handler, rt *router) *http.ServeMux {
 // which names addresses; this answers the same 502 and logs the error with them removed.
 func newProxy(impostor *url.URL) *httputil.ReverseProxy {
 	proxy := httputil.NewSingleHostReverseProxy(impostor)
+	proxy.ModifyResponse = modifyMatchmakerResponse(nil)
 	proxy.ErrorLog = redact.ErrorLog()
 	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 		log.Printf("proxy error: %s", redact.Err(err))

@@ -14,7 +14,7 @@ OpenPak's Among Us Server.
 
 | Host or port | What | Served by |
 | --- | --- | --- |
-| `matchmaker[-eu\|-as].among.us`, `na\|eu\|as.mm.among.us` | Matchmaker (`/api/user`, `/api/games`) and region routing | `cmd/among-us` front, proxying to Impostor |
+| `matchmaker[-eu\|-as].among.us`, `na\|eu\|as.mm.among.us` | Matchmaker (`/api/user`, `/api/games`, `/api/filters`, `/api/filtertags`) and region routing | `cmd/among-us` front, proxying to Impostor |
 | UDP 22603 | Plain game traffic | Impostor |
 | UDP 22606 | DTLS game traffic from consoles | `dtls-front`, relayed to Impostor |
 
